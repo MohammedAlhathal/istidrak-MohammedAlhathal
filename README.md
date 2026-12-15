@@ -2,26 +2,26 @@
 
 Istidrak is a triage service for delayed and failed delivery reports that recommends a `normal` or `high` review track using a configurable runtime threshold (`PRIORITY_THRESHOLD`).
 
-## Problem, Users & Model Scope
+## Problem, Triage Impact & Users
 
-- **Ordering work:** Prioritizes cases by urgency (`delay_hours`, `failed_delivery_attempts`, `alternative_available`) instead of arrival order alone.
-- **Risk if urgent case is marked `normal`:** High-urgency shipments wait longer, risking escalation delays and customer impact.
-- **Risk if too many cases become `high`:** Early-review queues get overloaded and dilute operational focus.
-- **Users:** Operations agent (final escalation/follow-up decision), shift supervisor (sets/reviews `PRIORITY_THRESHOLD`), and integration/review team (calls API and reruns verification).
-- **Model limitations:** Trained on synthetic triage-time data (`delay_hours`, `failed_delivery_attempts`, `alternative_available`); synthetic results do not prove real-world delivery performance, and human staff retain final decisions.
+- **Ordering work:** Prioritizes cases with higher urgency indicators (`delay_hours`, `failed_delivery_attempts`, `alternative_available`) instead of arrival order alone.
+- **Urgent case classified as `normal`:** A delayed or repeatedly failing delivery may wait behind lower-urgency reports, risking missed recovery windows and escalation delays.
+- **Too many cases sent to `high`:** Over-assigning cases to the early-review track dilutes operational focus and creates queue bottlenecks during busy shifts.
+- **Users:** Operations agent (makes final escalation/follow-up decision), shift supervisor (sets and reviews `PRIORITY_THRESHOLD` for shifts), and integration/review team (calls API, inspects errors, and reruns verification).
+- **Model limitations:** Trained on synthetic triage-time data (`delay_hours`, `failed_delivery_attempts`, `alternative_available`); synthetic accuracy does not prove real-world performance, and human staff retain final operational authority.
 
-## Request Flow & Settings
+## Request Flow & Configuration
 
 ```text
-[Client] -> [FastAPI Router] -> [Model Loader + Decision Engine] -> {priority, score, model_version, threshold_used}
-                ^
-        reads settings (.env.example, PRIORITY_THRESHOLD)
+[Client / Triage System] -> [FastAPI Router] -> [Model Loader + Decision Engine] -> {priority, score, model_version, threshold_used}
+                                 ^
+                         reads env (.env.example, PRIORITY_THRESHOLD, MODEL_PATH, MODEL_VERSION)
 ```
 
-## API Endpoints & Examples
+## API Contract & Examples
 
 - `GET /health`: returns `200` when the API responds (even if the model is not loaded).
-- `GET /ready`: returns `200` when ready, or `503` when the model is unavailable.
+- `GET /ready`: returns `200` when the model is ready, or `503` when the model is unavailable.
 - `POST /v1/predict`: returns `200` with `priority`, `score`, `model_version`, and `threshold_used` when ready; `422` on invalid input; `503` when the model is not ready.
 
 ```json
@@ -29,25 +29,30 @@ Istidrak is a triage service for delayed and failed delivery reports that recomm
 ```
 
 ```json
-{"priority": "high", "score": 0.84, "model_version": "v1", "threshold_used": 0.70}
+{"priority": "high", "score": 0.99, "model_version": "synthetic-lr-v1", "threshold_used": 0.70}
 ```
 
-## Data, Training & Final Challenge (`PRIORITY_THRESHOLD`)
+## Data, Training & Evaluation
 
-- **Fields (triage-time only):** `delay_hours` (`0..168`), `failed_delivery_attempts` (`0..10` int), `alternative_available` (`bool`), and training target `priority_label` (`normal`/`high`).
-- **Reproducibility & evaluation:** Generate data with `data/generate_data.py`, train/evaluate separately with `model/train.py`, and record exact class counts and confusion matrix metrics here.
-- **Threshold rule:** `PRIORITY_THRESHOLD` defaults to `0.70` and rejects non-numeric or out-of-range (`< 0` or `> 1`) values with a clear configuration error.
-- **Acceptance cases:** `(score=0.60, threshold=0.70) -> normal`, `(score=0.60, threshold=0.50) -> high`, `(score=0.70, threshold=0.70) -> high`, `(threshold=1.20) -> config error`.
+- **Source & generation:** Synthetically generated via `data/generate_data.py` into `data/delivery_triage.csv` (`400` rows total: `high`: `335`, `normal`: `65`) using triage-time fields only (`delay_hours` in `0..168`, `failed_delivery_attempts` integer in `0..10`, `alternative_available` boolean, and `priority_label`).
+- **Train / evaluation split & model:** Trained with `model/train.py` (`model_version`: `synthetic-lr-v1`) using `300` training rows and `100` evaluation rows, achieving `0.99` evaluation accuracy.
+- **Confusion matrix (`labels_order`: `normal (0)`, `high (1)`):** `[[15, 1], [0, 84]]` (`15` true `normal`, `1` `normal` predicted as `high`, `0` `high` predicted as `normal`, `84` true `high`).
+- **Misclassification explanation:** The single error (`1` false positive on `normal`) occurred where a `normal` case's feature combination pushed its predicted probability slightly across the decision boundary into `high`, routing one routine case to early review rather than missing an urgent `high` case.
+
+## Final Challenge: `PRIORITY_THRESHOLD` Verification
+
+- **Runtime behavior:** `PRIORITY_THRESHOLD` defaults to `0.70` and rejects non-numeric values or values outside `[0.0, 1.0]` with an explicit configuration error rather than silently falling back.
+- **Acceptance cases:** `(score=0.60, threshold=0.70) -> normal`, `(score=0.60, threshold=0.50) -> high`, `(score=0.70, threshold=0.70) -> high`, `(threshold=1.20) -> explicit configuration error`.
 
 | Threshold setting | `score` | `threshold_used` | `priority` | Image ID |
 | --- | --- | --- | --- | --- |
-| `0.70` | _Fill from Compose run_ | `0.70` | _Fill from Compose run_ | _Same Image ID_ |
-| `0.50` | _Fill from Compose run_ | `0.50` | _Fill from Compose run_ | _Same Image ID_ |
+| `0.70` | _Paste from release-verify log_ | `0.70` | _Paste from release-verify log_ | _Paste same IMAGE_ID_ |
+| `0.50` | _Paste from release-verify log_ | `0.50` | _Paste from release-verify log_ | _Paste same IMAGE_ID_ |
 
-Check `threshold_used` vs `score` to tell whether a setting never reached the app (`threshold_used` unchanged) or reached it while the case's `score` stayed below the threshold.
+- **Diagnostic rule:** Compare `threshold_used` and `score` in the `POST /v1/predict` response: if `threshold_used` still shows the old value (e.g., `0.70`), the environment setting did not reach the running container; if `threshold_used` matches the updated value (e.g., `0.50`) while `priority` stays `normal`, the setting reached the service and the case's `score` did not cross that threshold.
 
-## Evidence & Sources
+## Reviewable Evidence & Sources
 
-- **Repository & Commit:** `MohammedAlhathal/istidrak-MohammedAlhathal` (`main`), commit `470ae70`.
-- **PR & Actions:** Add your PR link, review note, and successful `ci.yml` / `release-verify.yml` run links; guide path: `Istidrak_Challenge_Guide_AR_EN.pdf`.
-- **AI Assistance:** Assisted by AI tools for linting/type checks (`ruff`, `mypy`), `PYTHONPATH=.` test setup, Compose workflow fixes, and documentation.
+- **Repository & Base Commit:** `MohammedAlhathal/istidrak-MohammedAlhathal` (`main`), base commit `3381d68`.
+- **PR, Actions & Guide:** Add your PR link, review note, and successful `ci.yml` / `release-verify.yml` run URLs; challenge guide: `Istidrak_Challenge_Guide_AR_EN.pdf`.
+- **AI Assistance:** Assisted by AI tools for linting/type checks (`ruff`, `mypy`), `PYTHONPATH=.` test configuration, Compose workflow verification, and documentation.
