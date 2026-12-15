@@ -1,0 +1,19 @@
+services:
+  triage-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ${ISTIDRAK_IMAGE:-istidrak:local}
+    ports:
+      - "8000:8000"
+    environment:
+      - APP_ENV=${APP_ENV:-production}
+      - MODEL_VERSION=${MODEL_VERSION:-synthetic-lr-v1}
+      - MODEL_PATH=${MODEL_PATH:-/app/model/artifacts/model.joblib}
+      - PRIORITY_THRESHOLD=${PRIORITY_THRESHOLD:-0.70}
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/ready', timeout=3)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s

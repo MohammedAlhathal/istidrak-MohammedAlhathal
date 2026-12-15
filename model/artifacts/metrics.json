@@ -1,0 +1,20 @@
+{
+  "model_version": "synthetic-lr-v1",
+  "train_rows": 300,
+  "eval_rows": 100,
+  "accuracy": 0.99,
+  "confusion_matrix": [
+    [
+      15,
+      1
+    ],
+    [
+      0,
+      84
+    ]
+  ],
+  "labels_order": [
+    "normal (0)",
+    "high (1)"
+  ]
+}

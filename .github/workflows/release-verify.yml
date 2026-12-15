@@ -1,0 +1,87 @@
+name: Release Image & Final Challenge Verification
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build-and-archive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies and train model artifact
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          python data/generate_data.py
+          python model/train.py
+
+      - name: Build Docker image
+        run: |
+          docker build -t istidrak:candidate .
+          IMAGE_ID=$(docker inspect --format='{{.Id}}' istidrak:candidate)
+          COMMIT_SHA=$(git rev-parse HEAD)
+          echo "IMAGE_ID=$IMAGE_ID"
+          echo "COMMIT_SHA=$COMMIT_SHA"
+          mkdir -p artifacts
+          docker save istidrak:candidate -o artifacts/istidrak-image.tar
+          printf "IMAGE_ID=%s\nCOMMIT_SHA=%s\n" "$IMAGE_ID" "$COMMIT_SHA" > artifacts/release-meta.env
+
+      - name: Upload Docker image artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: istidrak-docker-image
+          path: artifacts/
+          if-no-files-found: error
+
+  verify-saved-image-and-thresholds:
+    needs: build-and-archive
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Docker image artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: istidrak-docker-image
+          path: artifacts
+
+      - name: Load saved image without rebuilding
+        run: |
+          docker load -i artifacts/istidrak-image.tar
+          source artifacts/release-meta.env
+          echo "Loaded IMAGE_ID=$IMAGE_ID for COMMIT_SHA=$COMMIT_SHA"
+
+      - name: Verify thresholds 0.70 and 0.50 on same image via Compose
+        run: |
+          source artifacts/release-meta.env
+          export ISTIDRAK_IMAGE="istidrak:candidate"
+
+          run_check() {
+            local thresh="$1"
+            export PRIORITY_THRESHOLD="$thresh"
+            docker compose up -d --no-build
+            for i in $(seq 1 30); do
+              if curl -fsS http://localhost:8000/ready >/dev/null 2>&1; then
+                break
+              fi
+              sleep 1
+            done
+            curl -fsS http://localhost:8000/ready
+            echo ""
+            curl -fsS -X POST http://localhost:8000/v1/predict \
+              -H "Content-Type: application/json" \
+              -d '{"delay_hours": 36.0, "failed_delivery_attempts": 3, "alternative_available": false}'
+            echo " | threshold=$thresh | image_id=$IMAGE_ID"
+            docker compose down
+          }
+
+          run_check "0.70"
+          run_check "0.50"
