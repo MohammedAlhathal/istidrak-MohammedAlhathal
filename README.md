@@ -53,6 +53,6 @@ Istidrak is a triage service for delayed and failed delivery reports that recomm
 
 ## Reviewable Evidence & Sources
 
-- **Repository & Base Commit:** `MohammedAlhathal/istidrak-MohammedAlhathal` (`main`), base commit `3381d68`.
+- **Repository & Base Commit:** `MohammedAlhathal/istidrak-MohammedAlhathal` (`main`), base commit `61bd352`.
 - **PR, Actions & Guide:** Add your PR link, review note, and successful `ci.yml` / `release-verify.yml` run URLs; challenge guide: `Istidrak_Challenge_Guide_AR_EN.pdf`.
 - **AI Assistance:** Assisted by AI tools for linting/type checks (`ruff`, `mypy`), `PYTHONPATH=.` test configuration, Compose workflow verification, and documentation.
