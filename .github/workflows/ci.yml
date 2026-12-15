@@ -34,5 +34,5 @@ jobs:
       - name: Typecheck with mypy
         run: mypy app
 
-      - name: Run pytest suite
-        run: pytest -v
+      - name: Run PYTHONPATH=. pytest suite
+        run: PYTHONPATH=. pytest -v
