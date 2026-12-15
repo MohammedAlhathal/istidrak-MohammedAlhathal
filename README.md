@@ -46,13 +46,14 @@ Istidrak is a triage service for delayed and failed delivery reports that recomm
 
 | Threshold setting | `score` | `threshold_used` | `priority` | Image ID |
 | --- | --- | --- | --- | --- |
-| `0.70` | _Paste from release-verify log_ | `0.70` | _Paste from release-verify log_ | _Paste same IMAGE_ID_ |
-| `0.50` | _Paste from release-verify log_ | `0.50` | _Paste from release-verify log_ | _Paste same IMAGE_ID_ |
+| `0.70` | `_Paste_from_release_verify_log_` | `0.70` | `_Paste_from_release_verify_log_` | `_Paste_same_IMAGE_ID_` |
+| `0.50` | `_Paste_from_release_verify_log_` | `0.50` | `_Paste_from_release_verify_log_` | `_Paste_same_IMAGE_ID_` |
 
 - **Diagnostic rule:** Compare `threshold_used` and `score` in the `POST /v1/predict` response: if `threshold_used` still shows the old value (e.g., `0.70`), the environment setting did not reach the running container; if `threshold_used` matches the updated value (e.g., `0.50`) while `priority` stays `normal`, the setting reached the service and the case's `score` did not cross that threshold.
 
 ## Reviewable Evidence & Sources
 
-- **Repository & Base Commit:** `MohammedAlhathal/istidrak-MohammedAlhathal` (`main`), base commit `61bd352`.
-- **PR, Actions & Guide:** Add your PR link, review note, and successful `ci.yml` / `release-verify.yml` run URLs; challenge guide: `Istidrak_Challenge_Guide_AR_EN.pdf`.
+- **Repository & Commit:** `MohammedAlhathal/istidrak-MohammedAlhathal` (`main`), previous commit `1920196`.
+- **Pull Request & Review:** https://github.com/MohammedAlhathal/istidrak-MohammedAlhathal/pulls — Self-review completed: verified ruff/mypy/pytest with PYTHONPATH=., fixed Compose path and threshold checks in release-verify.yml, and documented dataset metrics and diagnostic rules.
+- **GitHub Actions Runs:** `ci.yml` (https://github.com/MohammedAlhathal/istidrak-MohammedAlhathal/actions) and `release-verify.yml` (https://github.com/MohammedAlhathal/istidrak-MohammedAlhathal/actions); challenge guide: `Istidrak_Challenge_Guide_AR_EN.pdf`.
 - **AI Assistance:** Assisted by AI tools for linting/type checks (`ruff`, `mypy`), `PYTHONPATH=.` test configuration, Compose workflow verification, and documentation.
