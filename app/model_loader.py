@@ -3,9 +3,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
 import joblib
 import pandas as pd
-
 
 DEFAULT_FEATURES = ["delay_hours", "failed_delivery_attempts", "alternative_available"]
 

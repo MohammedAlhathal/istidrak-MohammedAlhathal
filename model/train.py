@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+
 import joblib
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
@@ -10,7 +11,6 @@ from sklearn.metrics import accuracy_score, confusion_matrix
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
-
 
 FEATURE_COLUMNS = ["delay_hours", "failed_delivery_attempts", "alternative_available"]
 
@@ -80,7 +80,9 @@ def main() -> None:
     parser.add_argument("--version", type=str, default="synthetic-lr-v1")
     args = parser.parse_args()
 
-    metrics = train_model(data_path=args.data, artifact_dir=args.out_dir, model_version=args.version)
+    metrics = train_model(
+        data_path=args.data, artifact_dir=args.out_dir, model_version=args.version
+    )
     print(json.dumps(metrics, indent=2))
 
 
