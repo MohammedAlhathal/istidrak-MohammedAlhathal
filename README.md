@@ -47,3 +47,15 @@ Client / Triage Caller
 │ priority = "high" if score >= PRIORITY_THRESHOLD
 │            else "normal"                     │
 └────────────────────────────────────────────────┘
+
+
+
+## Quality Checks & Testing
+
+Run linting, formatting, type checking, and tests locally:
+
+```bash
+ruff check .
+ruff format --check .
+mypy app
+PYTHONPATH=. pytest -v
