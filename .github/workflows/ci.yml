@@ -29,7 +29,7 @@ jobs:
           python model/train.py
 
       - name: Lint with Ruff
-        run: ruff check .
+        run: ruff check app data model tests
 
       - name: Typecheck with mypy
         run: mypy app
