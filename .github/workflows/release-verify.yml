@@ -59,15 +59,16 @@ jobs:
           source artifacts/release-meta.env
           echo "Loaded IMAGE_ID=$IMAGE_ID for COMMIT_SHA=$COMMIT_SHA"
 
-      - name: Verify thresholds 0.70 and 0.50 on same image via Compose
+      - - name: Verify thresholds 0.70 and 0.50 on same image via Compose
         run: |
+          cd "${GITHUB_WORKSPACE:-$PWD}"
           source artifacts/release-meta.env
           export ISTIDRAK_IMAGE="istidrak:candidate"
 
           run_check() {
             local thresh="$1"
             export PRIORITY_THRESHOLD="$thresh"
-            docker compose up -d --no-build
+            docker compose -f compose.yaml up -d --no-build
             for i in $(seq 1 30); do
               if curl -fsS http://localhost:8000/ready >/dev/null 2>&1; then
                 break
@@ -80,7 +81,7 @@ jobs:
               -H "Content-Type: application/json" \
               -d '{"delay_hours": 36.0, "failed_delivery_attempts": 3, "alternative_available": false}'
             echo " | threshold=$thresh | image_id=$IMAGE_ID"
-            docker compose down
+            docker compose -f compose.yaml down
           }
 
           run_check "0.70"
